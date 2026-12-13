@@ -278,6 +278,10 @@ int main(int argc, char **argv) {
     srand(42);
     if (!run_unit_tests()) return EXIT_FAILURE;
     if (test_only) return EXIT_SUCCESS;
+    if (freopen("benchmark.txt", "w", stdout) == NULL) {
+        perror("benchmark.txt");
+        return EXIT_FAILURE;
+    }
 
     srand(42); // Benchmark data independent of unit-test RNG usage.
     const int sizes[] = {128, 256, 512, 1008, 1024, 1040, 1536, 2048, 3072, 4096};
@@ -291,7 +295,21 @@ int main(int argc, char **argv) {
     fflush(stdout);
 
     for (size_t i = 0; i < ARRAY_LEN(sizes); ++i) {
-        if (!benchmark_size(sizes[i])) return EXIT_FAILURE;
+        fprintf(stderr, "[%zu/%zu] Benchmark N = %d\n",
+                i + 1, ARRAY_LEN(sizes), sizes[i]);
+
+        if (!benchmark_size(sizes[i]))
+            return EXIT_FAILURE;
+
+        fflush(stdout);
     }
+
+    if (fclose(stdout) == EOF) {
+        perror("benchmark.txt");
+        return EXIT_FAILURE;
+    }
+
+    fprintf(stderr, "[OK] Results saved to benchmark.txt\n");
+
     return EXIT_SUCCESS;
 }
